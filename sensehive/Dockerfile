@@ -1,4 +1,4 @@
-ARG BUILD_FROM=devprincekumar/sense-hive:1.8.2
+ARG BUILD_FROM=devprincekumar/sense-hive:1.8.3
 FROM ${BUILD_FROM}
 
 ARG BUILD_ARCH

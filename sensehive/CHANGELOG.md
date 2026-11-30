@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.3 (SenseHive 1.8.3)
+
+- Update SenseHive to 1.8.3: https://github.com/855princekumar/sense-hive/releases/tag/v1.8.3
+
 ## 1.8.2 (SenseHive 1.8.2)
 
 - Update SenseHive to 1.8.2: https://github.com/855princekumar/sense-hive/releases/tag/v1.8.2
