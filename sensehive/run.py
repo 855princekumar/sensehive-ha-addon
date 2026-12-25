@@ -61,7 +61,7 @@ def discover_mqtt(token=None, sock=None):
             with urllib.request.urlopen(request, timeout=10) as response:
                 data = json.load(response).get('data') or {}
     except Exception as e:
-        print(f"MQTT service discovery unavailable: {e}")
+        print(f"MQTT service discovery unavailable ({'socket ' + sock if sock else 'TCP'}): {e}")
         return None
     return data if data.get('host') else None
 
