@@ -21,16 +21,45 @@ def load_options(path=OPTIONS_FILE):
         return {}
 
 
-def discover_mqtt(token=None):
-    """Ask the Supervisor for the Mosquitto add-on credentials (needs `services: mqtt:want`)."""
-    token = token or os.getenv('SUPERVISOR_TOKEN')
-    if not token:
-        return None
-    request = urllib.request.Request('http://supervisor/services/mqtt',
-                                     headers={'Authorization': f'Bearer {token}'})
+def _socket_get(sock_path, path, timeout=10):
+    """GET over the add-on's own Unix socket to the Supervisor (Supervisor 2026.11 and later):
+    the socket identifies the add-on, so no token is sent."""
+    import http.client
+    import socket
+
+    class Conn(http.client.HTTPConnection):
+        def connect(self):
+            self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            self.sock.settimeout(timeout)
+            self.sock.connect(sock_path)
+
+    conn = Conn('supervisor', timeout=timeout)
     try:
-        with urllib.request.urlopen(request, timeout=10) as response:
-            data = json.load(response).get('data') or {}
+        conn.request('GET', path)
+        res = conn.getresponse()
+        if res.status != 200:
+            raise OSError(f'HTTP {res.status}')
+        return json.load(res)
+    finally:
+        conn.close()
+
+
+def discover_mqtt(token=None, sock=None):
+    """Ask the Supervisor for the Mosquitto add-on credentials (needs `services: mqtt:want`).
+    Over the add-on's Unix socket when the Supervisor gives one (SUPERVISOR_SOCKET), since the
+    Supervisor deprecates its API over TCP; over TCP with the token on older Supervisors."""
+    sock = sock if sock is not None else os.getenv('SUPERVISOR_SOCKET', '')
+    try:
+        if sock and os.path.exists(sock):
+            data = _socket_get(sock, '/services/mqtt').get('data') or {}
+        else:
+            token = token or os.getenv('SUPERVISOR_TOKEN')
+            if not token:
+                return None
+            request = urllib.request.Request('http://supervisor/services/mqtt',
+                                             headers={'Authorization': f'Bearer {token}'})
+            with urllib.request.urlopen(request, timeout=10) as response:
+                data = json.load(response).get('data') or {}
     except Exception as e:
         print(f"MQTT service discovery unavailable: {e}")
         return None

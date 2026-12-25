@@ -1,7 +1,10 @@
 """Unit tests for the add-on entry point (sensehive/run.py)."""
 import importlib.util
 import json
+import os
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('addon_run', ROOT / 'sensehive' / 'run.py')
@@ -116,3 +119,64 @@ def test_admin_password_passed_only_when_set():
     assert 'SENSEHIVE_ADMIN_PASSWORD' not in env
     run.build_env(dict(DEFAULTS, admin_password='Str0ng-pass'), None, env)
     assert env['SENSEHIVE_ADMIN_PASSWORD'] == 'Str0ng-pass'
+
+
+@pytest.mark.skipif(not hasattr(__import__('socket'), 'AF_UNIX') or os.name == 'nt', reason='Unix sockets')
+def test_mqtt_discovery_uses_the_supervisor_socket_not_tcp(tmp_path, monkeypatch):
+    """Supervisor 2026.11 gives each add-on a Unix socket (SUPERVISOR_SOCKET) and deprecates its API
+    over TCP (a deprecated_tcp_api_request repair). Discovery goes over the socket, with no token."""
+    import http.server
+    import socketserver
+    import threading
+    seen = []
+
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            seen.append((self.path, self.headers.get('Authorization')))
+            body = b'{"data": {"host": "core-mosquitto", "port": 1883, "username": "u", "password": "p"}}'
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *a):
+            pass
+
+        def address_string(self):
+            return 'unix'
+
+    class S(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+        daemon_threads = True
+
+    sock = str(tmp_path / 's.sock')
+    srv = S(sock, H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    monkeypatch.setenv('SUPERVISOR_TOKEN', 'x' * 40)
+
+    def no_tcp(*a, **k):
+        raise AssertionError('TCP used')
+    monkeypatch.setattr(run.urllib.request, 'urlopen', no_tcp)
+    try:
+        got = run.discover_mqtt(sock=sock)
+    finally:
+        srv.shutdown()
+    assert got['host'] == 'core-mosquitto' and seen == [('/services/mqtt', None)]
+
+
+def test_mqtt_discovery_falls_back_to_tcp_without_a_socket(monkeypatch):
+    monkeypatch.delenv('SUPERVISOR_SOCKET', raising=False)
+    calls = []
+
+    class R:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self, *a):
+            return b'{"data": {"host": "core-mosquitto"}}'
+    monkeypatch.setattr(run.urllib.request, 'urlopen', lambda req, timeout=10: calls.append(req.full_url) or R())
+    assert run.discover_mqtt(token='t' * 40, sock='')['host'] == 'core-mosquitto'
+    assert calls == ['http://supervisor/services/mqtt']
