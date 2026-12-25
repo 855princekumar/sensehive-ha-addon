@@ -49,19 +49,21 @@ def discover_mqtt(token=None, sock=None):
     Over the add-on's Unix socket when the Supervisor gives one (SUPERVISOR_SOCKET), since the
     Supervisor deprecates its API over TCP; over TCP with the token on older Supervisors."""
     sock = sock if sock is not None else os.getenv('SUPERVISOR_SOCKET', '')
-    try:
-        if sock and os.path.exists(sock):
+    if sock and os.path.exists(sock):
+        try:
             data = _socket_get(sock, '/services/mqtt').get('data') or {}
-        else:
-            token = token or os.getenv('SUPERVISOR_TOKEN')
-            if not token:
-                return None
-            request = urllib.request.Request('http://supervisor/services/mqtt',
-                                             headers={'Authorization': f'Bearer {token}'})
-            with urllib.request.urlopen(request, timeout=10) as response:
-                data = json.load(response).get('data') or {}
+            return data if data.get('host') else None
+        except Exception as e:
+            print(f"MQTT service discovery over the Supervisor socket {sock} failed ({e}); trying TCP")
+    token = token or os.getenv('SUPERVISOR_TOKEN')
+    if not token:
+        return None
+    request = urllib.request.Request('http://supervisor/services/mqtt', headers={'Authorization': f'Bearer {token}'})
+    try:
+        with urllib.request.urlopen(request, timeout=10) as response:
+            data = json.load(response).get('data') or {}
     except Exception as e:
-        print(f"MQTT service discovery unavailable ({'socket ' + sock if sock else 'TCP'}): {e}")
+        print(f"MQTT service discovery unavailable: {e}")
         return None
     return data if data.get('host') else None
 
