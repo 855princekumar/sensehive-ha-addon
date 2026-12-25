@@ -7,9 +7,10 @@
   Heartbeats page (each broker's health); heartbeat history for any period (From / to) with its CSV export
 - From SenseHive 1.10: the broker list can be changed while SenseHive runs (from EdgeShell, with its own token);
   the Brokers panel says where the list is managed. Nothing changes for an add-on that uses one broker
-- The add-on finds the Mosquitto broker over its own Unix socket to the Supervisor (Supervisor 2026.11 and
-  later), so Home Assistant no longer raises a "called the Supervisor API over TCP" repair; older Supervisors
-  are still asked over TCP
+- The add-on asks the Supervisor for the Mosquitto broker over its own Unix socket first (Supervisor 2026.11
+  and later) and over TCP when that is not possible. Under the add-on's own AppArmor profile (which keeps its
+  8/8 security rating) the Supervisor still refuses the socket, so Home Assistant may show a "called the
+  Supervisor API over TCP" notice; MQTT discovery works either way
 
 ## 1.8.2 (SenseHive 1.8.2)
 

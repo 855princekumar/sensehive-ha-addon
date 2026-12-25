@@ -10,7 +10,7 @@ profile sensehive flags=(attach_disconnected,mediate_deleted) {
   signal,
   # The add-on's own Unix socket to the Supervisor (SUPERVISOR_SOCKET, Supervisor 2026.11 and
   # later): stream sockets only, used once at start to find the Mosquitto broker
-  unix,
+  unix (create, connect, send, receive, getattr, getopt, setopt, shutdown) type=stream,
 
   # Nothing below is needed by SenseHive
   deny mount,
