@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.10.0 (SenseHive 1.10.0)
+
+- Update SenseHive to 1.10.0: https://github.com/855princekumar/sense-hive/releases/tag/v1.10.0
+- From SenseHive 1.9: the heartbeat receiver listens on several brokers at once, with a Brokers panel on the
+  Heartbeats page (each broker's health); heartbeat history for any period (From / to) with its CSV export
+- From SenseHive 1.10: the broker list can be changed while SenseHive runs (from EdgeShell, with its own token);
+  the Brokers panel says where the list is managed. Nothing changes for an add-on that uses one broker
+
 ## 1.8.2 (SenseHive 1.8.2)
 
 - Update SenseHive to 1.8.2: https://github.com/855princekumar/sense-hive/releases/tag/v1.8.2
