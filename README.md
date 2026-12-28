@@ -3,6 +3,8 @@
 [![CI](https://github.com/855princekumar/sensehive-ha-addon/actions/workflows/ci.yml/badge.svg)](https://github.com/855princekumar/sensehive-ha-addon/actions/workflows/ci.yml)
 ![Supports amd64](https://img.shields.io/badge/amd64-yes-green.svg)
 ![Supports aarch64](https://img.shields.io/badge/aarch64-yes-green.svg)
+![Add-on 1.10.0](https://img.shields.io/badge/add--on-1.10.0-d97706)
+![SenseHive 1.10.0](https://img.shields.io/badge/SenseHive-1.10.0-d97706)
 
 Run [SenseHive](https://github.com/855princekumar/sense-hive), a lightweight MQTT topic
 logger and dashboard, directly inside Home Assistant OS / Supervised.
@@ -19,6 +21,27 @@ emulated fleet of devices), taken by CI on every change.
 
 ---
 
+## How it fits
+
+<p align="center">
+  <img src="docs/architecture.svg" width="100%" alt="Home Assistant runs the Mosquitto add-on and the SenseHive add-on; SenseHive finds Mosquitto through the Supervisor, logs local devices, and can receive sealed heartbeats from edge nodes over other brokers; you open it from the sidebar" />
+</p>
+
+```mermaid
+flowchart LR
+    D[Local devices] --> M[(Mosquitto add-on)]
+    SV[Supervisor] -. MQTT discovery .-> S
+    M --> S[SenseHive add-on]
+    N[Edge nodes with the heartbeat agent] -. sealed heartbeats .-> B[(Other brokers:<br/>your own or public)]
+    B -. optional .-> S
+    S --> P[Sidebar panel, Ingress]
+    U[You, signed in to Home Assistant] --> P
+```
+
+Everything SenseHive stores is in the add-on's `/data`, so a Home Assistant backup
+includes it. Nothing here needs EdgeShell: the add-on is SenseHive on its own, inside
+Home Assistant.
+
 ## Features
 
 - **One-click install** for HAOS users, single add-on for amd64 and aarch64 (Raspberry Pi 4/5)
@@ -29,8 +52,10 @@ emulated fleet of devices), taken by CI on every change.
 - Data retention, SQLite WAL mode, wildcard topics (`sensors/#`)
 - **Heartbeats for edge nodes** (optional): nodes running the
   [MQTT heartbeat agent](https://github.com/855princekumar/mqtt-heartbeat-service) appear by
-  themselves as online, offline or silent; history charts from 1 minute to 30 days, CSV export.
-  Turn it on with a fleet master key in the Configuration tab
+  themselves as online, offline or silent; heartbeat history for any period (From / to) with
+  CSV export. Turn it on with a fleet master key in the Configuration tab
+- **Several brokers at once** (SenseHive 1.9 and later): the heartbeat receiver listens on every
+  broker in its list, and the Brokers panel on the Heartbeats page shows each broker's health
 - In-app guides, status filters, dialogs that fit any screen and zoom
 - Data stored in `/data`: survives updates and is part of Home Assistant backups
 - AppArmor profile, no privileges, direct port access off by default
@@ -89,3 +114,4 @@ add-on version, adds a changelog entry and runs the sandbox test.
 
 - Add-on issues: https://github.com/855princekumar/sensehive-ha-addon/issues
 - SenseHive: https://github.com/855princekumar/sense-hive
+- The heartbeat agent for edge nodes: https://github.com/855princekumar/mqtt-heartbeat-service
